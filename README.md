@@ -2,7 +2,9 @@
 
 A starling murmuration simulator in a single web page. Thousands of birds sweep over a marsh at sunset, and no shape is drawn or scripted: each one comes from birds reacting to what is around them.
 
-## Run it
+**[Try it here](https://claude.ai/artifact/G4bghZGac44bu5RSkCiJXA)**
+
+## Run it yourself
 
 Open `index.html` in a browser. There is nothing to install or build. (The fonts load from Google Fonts; without a connection it falls back to system fonts.)
 
@@ -31,3 +33,7 @@ On their own, those rules settle into a ball. These additions bring out the shap
 The strengths were tuned by eye and by measuring the flock's shape, not fitted to real flight data, so treat this as an illustration and not a scientific model.
 
 The simulation is the `<script id="sim">` block in `index.html`. It has no page code in it, and its settings are in the `C` object at the top.
+
+## Licence
+
+[MIT](LICENSE)
