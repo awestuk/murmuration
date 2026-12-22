@@ -2,9 +2,9 @@
 
 A starling murmuration simulator in a single web page. Thousands of birds sweep over a marsh at sunset, and no shape is drawn or scripted: each one comes from birds reacting to what is around them.
 
-[![A flock of starlings arching across a sunset sky over a marsh](preview.jpg)](https://claude.ai/artifact/G4bghZGac44bu5RSkCiJXA)
+[![A flock of starlings arching across a sunset sky over a marsh](preview.jpg)](https://awestuk.github.io/murmuration/)
 
-**[Try it here](https://claude.ai/artifact/G4bghZGac44bu5RSkCiJXA)**
+**[Try it here](https://awestuk.github.io/murmuration/)**
 
 ## Run it yourself
 
