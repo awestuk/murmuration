@@ -19,6 +19,7 @@ Open `index.html` in a browser. There is nothing to install or build. (The fonts
 - **Break it** with the preset buttons, then go back to the sweet spot and watch the flock recover.
 - **Scatter the birds** and watch them find each other again.
 - **Click a bird** to follow it. You see its trail, the seven neighbours it is watching, and how hard each influence is pulling on it.
+- **Ride along** on that bird's neck, or switch to first person. Drag to look around, click another bird to hop across to it, and press Esc to hop off. If your device is set to reduce motion, the horizon stays level.
 - **Change the number of birds**, from 50 to 5,000. It looks best from about 1,500 up.
 - **Look around:** drag or use the arrow keys to turn, and scroll, pinch or press `+` and `-` to move closer or further away.
 

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Murmuration simulator</title>
-<meta name="claude:search" content="An interactive starling murmuration simulator, also known as boids or a flocking simulation. Sliders set separation, alignment, cohesion and the number of birds, and a live readout shows how closely the flock agrees on direction. Dark birds wheel in 3D over a marsh at sunset; drag to look around, scroll or pinch to move closer, and click a bird to follow it and see what is steering it.">
+<meta name="claude:search" content="An interactive starling murmuration simulator, also known as boids or a flocking simulation. Sliders set separation, alignment, cohesion and the number of birds, and a live readout shows how closely the flock agrees on direction. Dark birds wheel in 3D over a marsh at sunset; drag to look around, scroll or pinch to move closer, and click a bird to follow it, see what is steering it, and ride along on its neck or look through its eyes.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Thousands of starlings sweep, fold and split over a marsh at sunset. Move three simple rules, break the flock, or follow a single bird.">
 <link rel="artifact-thumbnail" href="preview.jpg">
@@ -56,6 +56,7 @@ button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:va
 #bird{position:absolute;right:24px;bottom:20px;width:272px;padding:14px 16px 12px;border-radius:14px;background:#22152ee6}
 #bird h2{margin:0 36px 2px 0;font:400 22px/1.15 Newsreader,Georgia,serif}
 #mood{margin:0 0 8px;font-size:14px;color:var(--soft);min-height:2.8em}
+#seat{display:flex;gap:8px;margin:8px 0}#seat button{flex:1;padding:0 8px;font-size:14px}
 #pulls{display:grid;gap:5px}
 #pulls div{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:10px;font-size:14px}
 #pulls i{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--hot) var(--v,0%),var(--line) var(--v,0%))}
@@ -65,7 +66,7 @@ main:has(#back:not([hidden])) #bird{bottom:76px}
 #shut{position:absolute;top:4px;right:4px;width:44px;padding:0;border:0;font-size:22px;line-height:1}
 #back{position:absolute;right:24px;bottom:20px;background:var(--ground)}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:22px}
-@media(max-width:860px){#bird{left:12px;right:12px;bottom:10px;width:auto;padding:10px 14px}#mood{min-height:0;margin-bottom:6px}#pulls{grid-template-columns:1fr 1fr;gap:4px 14px}#pulls div{grid-template-columns:84px minmax(0,1fr);gap:6px;font-size:13px}#facts{margin-top:6px}}
+@media(max-width:860px){#bird{left:12px;right:12px;bottom:10px;width:auto;padding:10px 14px}#mood{min-height:0;margin-bottom:6px}#pulls{grid-template-columns:1fr 1fr;gap:4px 14px}#pulls div{grid-template-columns:84px minmax(0,1fr);gap:6px;font-size:13px}#facts{margin-top:6px}.riding #pulls,.riding #facts,.riding #mood{display:none}}
 #sky:focus-visible{outline-offset:-4px;border-radius:0}
 @media(max-width:860px){#sl{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 22px}small{display:none}}
 @media(max-width:480px){h1{font-size:28px}#order{font-size:34px}#trace{width:96px}header{inset:14px 16px auto}form{padding:8px 16px 14px}#btn{gap:6px;margin-top:2px}button{padding:0 11px;font-size:14px}#say{font-size:14px}}
@@ -75,6 +76,7 @@ main:has(#back:not([hidden])) #bird{bottom:76px}
 <header><div><h1>Murmuration</h1><p id="say" aria-live="polite"></p></div>
 <div id="read"><div id="order">0%</div><span>agree on direction</span><svg id="trace" viewBox="0 0 140 32" aria-hidden="true"><polyline id="line"/></svg></div></header>
 <section id="bird" aria-label="The bird you are following" hidden><h2>Bird <span id="who"></span></h2><button type="button" id="shut" aria-label="Stop following">×</button>
+<div id="seat"><button type="button" id="mount">Ride along</button><button type="button" id="eyes" hidden>First person</button></div>
 <p id="mood"></p><div id="pulls"></div><dl id="facts"></dl></section>
 <button type="button" id="back" hidden>Show controls</button></main>
 <form id="f"><div id="sl"></div><div id="btn"></div></form>
@@ -228,7 +230,7 @@ const rules = [['sep','Separation',"Don't crowd your neighbours"],['ali','Alignm
 const row = (id,t,d,hi,lo,step,val) => `<div><label for="${id}">${t}<output id="${id}-o" for="${id}"></output></label><small>${d}</small><div class="w${hi===100?' m':''}"><input type="range" id="${id}" min="${lo}" max="${hi}" step="${step}" value="${val}"></div></div>`;
 $('sl').innerHTML = rules.map(r => row(...r,100,0,1,50)).join('') + row('num','Birds','How many are in the air',MAX,50,50,2500);
 const presets = [['Sweet spot',50,50,50],['No separation',0,50,50],['No alignment',50,0,50],['No cohesion',50,50,0],['Too much separation',100,50,50]];
-$('btn').innerHTML = presets.map((p,i) => `<button type="button" data-p="${i}" aria-pressed="false">${p[0]}</button>`).join('') + '<button type="button" id="scatter">Scatter the birds</button><button type="button" id="follow">Follow a bird</button><button type="button" id="play"></button><button type="button" id="full">Just the sky</button>';
+$('btn').innerHTML = presets.map((p,i) => `<button type="button" data-p="${i}" aria-pressed="false">${p[0]}</button>`).join('') + '<button type="button" id="scatter">Scatter the birds</button><button type="button" id="follow">Follow a bird</button><button type="button" id="ride">Ride a bird</button><button type="button" id="play"></button><button type="button" id="full">Just the sky</button>';
 
 const flock = makeFlock(), P = {s:1,a:1,c:1}, goal = {s:1,a:1,c:1}, ids = ['sep','ali','coh'], calm = {s:4,a:0,c:0};
 let running = !still, glide = null, fright = 0;
@@ -247,12 +249,15 @@ $('f').addEventListener('submit', e => e.preventDefault());
 $('f').addEventListener('input', () => { glide = null; read(); });
 $('back').addEventListener('click', () => full(false));
 $('shut').addEventListener('click', () => follow(-1));
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (flock.pick >= 0) follow(-1); else if ($('f').hidden) full(false); });
+$('mount').addEventListener('click', () => mount(!ride.on));
+$('eyes').addEventListener('click', () => { ride.inside = !ride.inside; $('eyes').textContent = ride.inside ? 'On its neck' : 'First person'; });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (ride.on) mount(false); else if (flock.pick >= 0) follow(-1); else if ($('f').hidden) full(false); });
 $('btn').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.p) glide = {t:still ? 1 : 0, from:ids.map(i => +$(i).value), to:presets[b.dataset.p].slice(1)};
   else if (b.id === 'scatter') { startle(flock); fright = 1.8; if (!running) { running = true; label(); } }
   else if (b.id === 'full') full(true);
+  else if (b.id === 'ride') { if (flock.pick < 0) follow(Math.random()*flock.n | 0); mount(true); }
   else if (b.id === 'follow') follow(Math.random()*flock.n | 0);
   else { running = !running; label(); }
 });
@@ -275,6 +280,7 @@ $('pulls').innerHTML = pulls.map(([k,t]) => `<div><span>${t}</span><i id="p-${k}
 $('facts').innerHTML = facts.map(([k,t]) => `<div><dt>${t}</dt><dd id="t-${k}"></dd></div>`).join('');
 let mood = '', moodAt = 0;
 function follow(i) {
+  if (i < 0) mount(false); else ride.hop = ride.k > 0;
   flock.pick = i; trail.length = 0; mood = ''; moodAt = 0; for (const [k] of pulls) felt[k] = 0; felt.turn = 0;
   $('bird').hidden = i < 0; if (i >= 0) { $('who').textContent = (i+1).toLocaleString(); step(flock, P, 0); feel(1); }   // a step of no time: it only takes stock
 }
@@ -307,7 +313,7 @@ cv.addEventListener('pointerup', () => {
   if (!tap) return;
   const b = cv.getBoundingClientRect(), x = tap[0]-b.left, y = tap[1]-b.top; let hit = -1, d = 30*30; tap = null;
   for (let i = 0; i < flock.n; i++) { const q = (at[i*2]-x)**2+(at[i*2+1]-y)**2; if (q < d) { d = q; hit = i; } }
-  follow(hit);
+  if (hit >= 0 || !ride.on) follow(hit);               // while riding, a click on another bird hops across to it
 });
 for (const e of ['pointerup','pointercancel']) cv.addEventListener(e, q => { touch.delete(q.pointerId); gap0 = 0; });
 cv.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = clamp(cam.zoom*Math.exp(e.deltaY*.0012), 40, 150); }, {passive:false});
@@ -319,17 +325,60 @@ cv.addEventListener('keydown', e => {
 const track = () => clamp(1.1-.55*W/F, .45, .9);   // on a wide screen let the flock cross the sky; on a narrow one stay with it
 function fly(dt) {
   const ease = 1-Math.exp(-dt*4), drift = still || !running || touch.size ? 0 : .014;
-  cam.yaw += (cam.vy*.55 + drift)*dt; cam.pitch = clamp(cam.pitch + cam.vp*.55*dt, .06, .42);
+  if (ride.on) {                                        // aboard, dragging turns your head; let go and it comes back round
+    ride.ly = clamp(ride.ly+cam.vy*.55*dt, -2.6, 2.6); ride.lp = clamp(ride.lp+cam.vp*.55*dt, -.9, .9);
+    if (!touch.size) { const back = Math.exp(-dt*.7); ride.ly *= back; ride.lp *= back; }
+  } else { cam.yaw += (cam.vy*.55 + drift)*dt; cam.pitch = clamp(cam.pitch + cam.vp*.55*dt, .06, .42); }
   const slow = Math.exp(-dt*3.2); cam.vy *= slow; cam.vp *= slow;
   cam.D += (cam.zoom-cam.D)*ease;
   lift += ((W <= 860 && !$('bird').hidden ? $('bird').offsetHeight : 0)-lift)*ease;   // on a phone, raise the view clear of the panel
   const hold = track(); if (info) for (const k of ['x','y','z']) cam[k] += (info[k]*hold-cam[k])*(1-Math.exp(-dt*1.4));
+  sit(dt);
 }
+
+// ---- riding: the same camera, carried by one bird
+const dot3 = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const unit = a => { const m = 1/(Math.hypot(...a)||1); return [a[0]*m,a[1]*m,a[2]*m]; }, mix = (a,b,t) => a.map((q,k) => q+(b[k]-q)*t);
+const soft = t => t*t*(3-2*t);
+const ride = {on:false, inside:false, k:0, in:0, ly:0, lp:0, f:[0,0,1], u:[0,1,0], e:[0,0,0], off:[0,0,0], hop:false, reach:13};
+let view = {R:[1,0,0], U:[0,1,0], N:[0,0,1], E:[0,0,0]};
+function mount(on) {
+  if (on && flock.pick < 0) return;
+  if (on && !ride.on && ride.k === 0) { const i = flock.pick; ride.f = unit([flock.u[i],flock.v[i],flock.w[i]]); ride.u = [0,1,0]; ride.off = [0,0,0]; ride.ly = ride.lp = 0; }
+  ride.on = on; $('mount').textContent = on ? 'Hop off' : 'Ride along'; $('mount').setAttribute('aria-pressed', on); $('eyes').hidden = !on;
+  document.querySelector('main').classList.toggle('riding', on);
+}
+function sit(dt) {                  // head and horizon follow the bird a beat late, and lean less than it does, to keep the ride comfortable
+  const i = flock.pick;
+  ride.k = clamp(ride.k+(ride.on ? dt/1.6 : -dt/1.2), 0, 1); if (still) ride.k = ride.on ? 1 : 0;
+  ride.in += ((ride.inside ? 1 : 0)-ride.in)*(1-Math.exp(-dt*4)); ride.off = ride.off.map(q => q*Math.exp(-dt*3));
+  if (i < 0 || i >= flock.n || !running) return;
+  const up = still ? [0,1,0] : unit([lean[0][i]*.4, 26+lean[1][i]*.25, lean[2][i]*.4]);
+  ride.f = unit(mix(ride.f, unit([flock.u[i],flock.v[i],flock.w[i]]), 1-Math.exp(-dt*4.5))); ride.u = unit(mix(ride.u, up, 1-Math.exp(-dt*3)));
+}
+function aim(lead) {                // works out where the eye is, which way it faces, and which way is up
+  const cy = cos(cam.yaw), sy = sin(cam.yaw), cp = cos(cam.pitch), sp = sin(cam.pitch), i = flock.pick;
+  let N = [sy*cp,sp,cy*cp], U = [-sy*sp,cp,-cy*sp], E = [cam.x-N[0]*cam.D, cam.y-N[1]*cam.D, cam.z-N[2]*cam.D];
+  F = min(W*1.6, H*1.75); mid = (H-lift)*.52;
+  if (ride.k > 0) {
+    const f = ride.f, side = unit(cross(ride.u, f)), u = cross(f, side), n = soft(ride.in), t = soft(ride.k);
+    if (i >= 0 && i < flock.n) {
+      const back = -.66+n*1.3, high = .4-n*.37+n*(1-n)*1.2, e = ['x','y','z'].map((k,q) => flock[k][i]+flock['uvw'[q]][i]*lead+f[q]*back+u[q]*high);
+      if (ride.hop) { ride.off = ride.e.map((q,k) => q-e[k]); ride.hop = false; }
+      ride.e = e.map((q,k) => q+ride.off[k]);
+    }
+    const h = f.map((q,k) => q*cos(ride.ly)+side[k]*sin(ride.ly)), lp = ride.lp-.13*(1-n), a = h.map((q,k) => q*cos(lp)+u[k]*sin(lp)), swing = t*(1-t)*1.2;
+    N = N.map((q,k) => q+(a[k]-q)*t+[cy,0,-sy][k]*swing); U = mix(U, u, t); E = mix(E, ride.e, t);
+    F += (max(W*.46, (H-lift)*.5)-F)*t; mid += ((H-lift)*.5-mid)*t;
+  }
+  N = unit(N); const R = unit(cross(U, N)); view = {R, U:cross(N, R), N, E};
+}
+const seen3 = (x,y,z) => { const q = [x-view.E[0],y-view.E[1],z-view.E[2]]; return [dot3(q,view.R), dot3(q,view.U), dot3(q,view.N)]; };
 
 // ---- the evening: sun, cloud, hills, water and reeds, placed by compass direction so they turn with you
 let W = 0, H = 0, F = 1, mid = 0, lift = 0, seed = 7;
 const rnd = () => (seed = seed*16807 % 2147483647)/2147483647;
-const SUN = .75, turn = a => { a = (a-cam.yaw) % (2*PI); return a > PI ? a-2*PI : a < -PI ? a+2*PI : a; };
+const SUN = .75, turn = (a, yaw) => { a = (a-yaw) % (2*PI); return a > PI ? a-2*PI : a < -PI ? a+2*PI : a; };
 const puff = document.createElement('canvas'); puff.width = puff.height = 128;
 { const q = puff.getContext('2d'), r = q.createRadialGradient(64,64,0,64,64,64); r.addColorStop(0,'#fff'); r.addColorStop(.4,'#ffffff80'); r.addColorStop(1,'#fff0'); q.fillStyle = r; q.fillRect(0,0,128,128); }
 const tinted = c => { const t = document.createElement('canvas'); t.width = t.height = 128; const q = t.getContext('2d'); q.drawImage(puff,0,0); q.globalCompositeOperation = 'source-in'; q.fillStyle = c; q.fillRect(0,0,128,128); return t; };
@@ -338,12 +387,12 @@ const clouds = [];
 for (let i = 0; i < 26; i++) { const a = rnd()*2*PI, h = .07+rnd()*rnd()*.6, n = 5+rnd()*6|0; for (let k = 0; k < n; k++) clouds.push({a:a+(rnd()-.5)*.7, h:h+(rnd()-.5)*.025, w:.25+rnd()*.4, t:.012+rnd()*.022, o:.16+rnd()*.22}); }
 const hills = [[.035,'#a3708f',[3,7,17],1.3],[.022,'#74507a',[5,11,29],4.1],[.011,'#4c3259',[8,19,43],2.2]];
 const reeds = Array.from({length:620}, () => ({a:rnd()*2*PI, h:.35+rnd()*rnd()*.9, l:(rnd()-.5)*.5, s:rnd()*6, top:rnd()<.3}));
-function land(T) {
-  const hz = mid+F*Math.tan(cam.pitch), far = max(H, hz);
+function land(T, W, H, mid, yaw, pitch) {
+  const hz = mid+F*Math.tan(pitch), far = max(H, hz);
   let q = L.createLinearGradient(0, hz-F*.78, 0, hz);
   for (const [s,c] of [[0,'#4a4b80'],[.35,'#7d6a9c'],[.66,'#c98a9f'],[.87,'#f3ab94'],[1,'#ffcf9d']]) q.addColorStop(s,c);
   L.fillStyle = q; L.fillRect(0,0,W,max(0,hz));
-  const sa = turn(SUN), seen = abs(sa) < 1.35, sx = W/2+F*Math.tan(clamp(sa,-1.35,1.35)), sy = hz-F*.045;
+  const sa = turn(SUN, yaw), seen = abs(sa) < 1.35, sx = W/2+F*Math.tan(clamp(sa,-1.35,1.35)), sy = hz-F*.045;
   if (seen) {
     for (const [r,c] of [[F*.95,'#ffb07a'],[F*.32,'#ffd9a0']]) {
       q = L.createRadialGradient(sx,sy,0,sx,sy,r); q.addColorStop(0,c+'b0'); q.addColorStop(.35,c+'48'); q.addColorStop(1,c+'00');
@@ -352,7 +401,7 @@ function land(T) {
     L.fillStyle = '#fff3d2'; L.beginPath(); L.arc(sx,sy,F*.026,0,7); L.fill();
   }
   for (const c of clouds) {
-    const a = turn(c.a+T*.0015); if (abs(a) > 1.2) continue;
+    const a = turn(c.a+T*.0015, yaw); if (abs(a) > 1.2) continue;
     const s = F/cos(a), x = W/2+F*Math.tan(a), y = hz-c.h*s, w = c.w*s, t = c.t*s;
     if (x+w < 0 || x-w > W || y+t < 0) continue;
     L.globalAlpha = c.o*.8; L.drawImage(shade, x-w/2, y-t*1.5, w, t*2);
@@ -360,9 +409,10 @@ function land(T) {
   }
   L.globalAlpha = 1;
   if (hz > H+F*.08) return;
+  if (hz < 0) { L.fillStyle = '#95688e'; L.fillRect(0,0,W,H); }
   for (const [h,c,f,o] of hills) {
     L.fillStyle = c; L.beginPath(); L.moveTo(0,hz+2);
-    for (let x = 0; x <= W+6; x += 6) { const a = cam.yaw+Math.atan((x-W/2)/F); L.lineTo(x, hz-F*h*(1+.55*sin(a*f[0]+o)+.3*sin(a*f[1]+o*2)+.12*sin(a*f[2]))); }
+    for (let x = 0; x <= W+6; x += 6) { const a = yaw+Math.atan((x-W/2)/F); L.lineTo(x, hz-F*h*(1+.55*sin(a*f[0]+o)+.3*sin(a*f[1]+o*2)+.12*sin(a*f[2]))); }
     L.lineTo(W+6,hz+2); L.fill();
   }
   q = L.createLinearGradient(0,hz,0,hz+max(F*.2, (H-hz)*1.25)); q.addColorStop(0,'#d98f93'); q.addColorStop(.3,'#95688e'); q.addColorStop(1,'#22152e');
@@ -371,10 +421,13 @@ function land(T) {
     const d = i/26, y = hz+2+d*d*F*.17, w = F*(.02+d*.05)*(.6+.4*sin(T*1.7+i*2.4));
     L.globalAlpha = .75*(1-d); L.fillStyle = '#ffe0b0'; L.fillRect(sx-w+sin(T*.9+i*1.9)*F*.008*(1+d), y, w*2, 1+d*2.5);
   }
-  L.globalAlpha = 1; L.strokeStyle = L.fillStyle = '#22152e'; L.lineCap = 'round';
+  L.globalAlpha = 1;
+}
+function bank(T) {                  // the reeds you are standing in
+  const hz = mid+F*Math.tan(cam.pitch); L.strokeStyle = L.fillStyle = '#22152e'; L.lineCap = 'round';
   const base = max(H, hz+F*.13), k = clamp(1-(base-H)/(F*.2),0,1)*min(H*.2,90);
   if (k > 4) for (const r of reeds) {
-    const a = turn(r.a); if (abs(a) > 1.1) continue;
+    const a = turn(r.a, cam.yaw); if (abs(a) > 1.1) continue;
     const x = W/2+F*1.25*Math.tan(a), h = k*r.h; if (x < -40 || x > W+40) continue;
     const tx = x+h*(r.l+.07*sin(T*1.1+r.s+r.a*3)), ty = H+4-h;
     L.lineWidth = 1.5; L.beginPath(); L.moveTo(x,H+4); L.quadraticCurveTo(x,H-h*.5,tx,ty); L.stroke();
@@ -382,41 +435,125 @@ function land(T) {
   }
 }
 
+// The marsh from above: ripples and reed beds fixed in place, so you can feel how fast you are going.
+const SEA = -34, hash = (a,b,c) => { const q = sin(a*127.1+b*311.7+c*74.7)*43758.5453; return q-Math.floor(q); };
+function marsh(T, fade) {
+  const S = 9, gx = Math.round(view.E[0]/S), gz = Math.round(view.E[2]/S), far = 15; L.lineCap = 'round';
+  for (let a = gx-far; a <= gx+far; a++) for (let b = gz-far; b <= gz+far; b++) {
+    const x = (a+hash(a,b,1)-.5)*S, z = (b+hash(a,b,2)-.5)*S, p = seen3(x,SEA,z); if (p[2] < 6) continue;
+    const s = F/p[2], X = W/2+p[0]*s, Y = mid-p[1]*s, dim = 1-Math.hypot(x-view.E[0],z-view.E[2])/(S*far); if (dim <= 0 || X < -80 || X > W+80 || Y < -80 || Y > H+80) continue;
+    if (hash(a,b,3) < .16) {
+      L.globalAlpha = fade*min(1,dim*2)*.75; L.strokeStyle = '#3a2447'; L.lineWidth = max(.7, .16*s); L.beginPath();
+      for (let k = 0; k < 7; k++) { const dx = (hash(a,b,k+5)-.5)*3, dz = (hash(a,b,k+15)-.5)*3, h = 1.5+hash(a,b,k+25)*2.5, o = seen3(x+dx,SEA,z+dz), t = seen3(x+dx*1.4+sin(T+k)*.15,SEA+h,z+dz*1.4); if (o[2] < 5 || t[2] < 5) continue; L.moveTo(W/2+o[0]*F/o[2], mid-o[1]*F/o[2]); L.lineTo(W/2+t[0]*F/t[2], mid-t[1]*F/t[2]); }
+      L.stroke();
+    } else {
+      const w = 1+hash(a,b,4)*2.4+sin(T*1.3+a+b)*.5, o = seen3(x+w,SEA,z); if (o[2] < 5) continue;
+      L.globalAlpha = fade*dim*.5; L.strokeStyle = '#ffd6bd'; L.lineWidth = max(.6, .09*s); L.beginPath(); L.moveTo(X-(W/2+o[0]*F/o[2]-X),Y-(mid-o[1]*F/o[2]-Y)); L.lineTo(W/2+o[0]*F/o[2], mid-o[1]*F/o[2]); L.stroke();
+    }
+  }
+  L.globalAlpha = 1;
+}
+function scene(T) {
+  const {R,U,N} = view, t = soft(ride.k);
+  if (!t) land(T, W, H, mid, cam.yaw, cam.pitch);
+  else {
+    const yaw = Math.atan2(N[0],N[2]), pitch = clamp(Math.asin(clamp(N[1],-1,1)), -1.25, 1.25), cy = cos(yaw), sy = sin(yaw), up = [-sy*sin(pitch),cos(pitch),-cy*sin(pitch)];
+    const S = 2*Math.hypot(W/2, max(mid, H-mid))+4;
+    L.save(); L.translate(W/2, mid); L.rotate(Math.atan2(dot3(R,up), R[0]*cy-R[2]*sy)); L.translate(-S/2,-S/2); land(T, S, S, S/2, yaw, pitch); L.restore();
+    marsh(T, t);
+  }
+  if (t < .5) { L.save(); L.globalAlpha = 1-t*2; L.translate(0, t*200); bank(T); L.restore(); }
+}
+
+// ---- a bird up close: a turned body, a head, a tail and two jointed wings
+const rings = [[-.44,.02],[-.32,.065],[-.14,.115],[.04,.13],[.18,.105],[.27,.082],[.35,.092],[.43,.066],[.47,.026],[.6,.004]];
+const SUNWARD = unit([sin(.75),.22,cos(.75)]);
+function solid(i, pos, beat, sides, plain) {
+  const f = flock, l = unit([f.u[i],f.v[i],f.w[i]]), o = unit(cross(l,[lean[0][i],lean[1][i]+26,lean[2][i]])), h = cross(o,l), {R,U,N} = view;
+  const ax = [l,o,h].map(q => [dot3(q,R),dot3(q,U),dot3(q,N)]), sun = [l,o,h].map(q => dot3(q,SUNWARD)), eye = seen3(...pos), faces = [];
+  const put = (a,b,c) => { const z = eye[2]+a*ax[0][2]+b*ax[1][2]+c*ax[2][2]; return [eye[0]+a*ax[0][0]+b*ax[1][0]+c*ax[2][0], eye[1]+a*ax[0][1]+b*ax[1][1]+c*ax[2][1], z]; };
+  const haze = clamp((eye[2]-2)/60, 0, .5), fade = clamp(1.15-eye[2]/18, .45, 1);
+  const face = (pts, nn, col, two) => {
+    let z = 0, cx = 0, cy = 0; for (const q of pts) { if (q[2] < .07) return; z += q[2]; cx += q[0]; cy += q[1]; } const m = pts.length;
+    let d = nn[0], e = nn[1], k = nn[2]; const look = (cx*(d*ax[0][0]+e*ax[1][0]+k*ax[2][0])+cy*(d*ax[0][1]+e*ax[1][1]+k*ax[2][1])+z*(d*ax[0][2]+e*ax[1][2]+k*ax[2][2]))/Math.hypot(cx,cy,z);
+    if (look > 0) { if (!two) return; d = -d; e = -e; k = -k; }
+    const lit = max(0, d*sun[0]+e*sun[1]+k*sun[2]), sky = .5+.5*(d*l[1]+e*o[1]+k*h[1]), sheen = (1-abs(look))**2;
+    const c = [col[0]+(lit*105+sky*22+sheen*8)*fade, col[1]+(lit*58+sky*17+sheen*30)*fade, col[2]+(lit*42+sky*32+sheen*38)*fade];
+    faces.push([z/m, pts, `rgb(${c.map((q,n) => Math.round(q+([214,150,150][n]-q)*haze)).join()})`]);
+  };
+  const dark = [30,18,42], beak = [150,112,40];
+  for (let k = 0; k < rings.length-1; k++) {
+    if (plain && k%2) continue; const A = rings[k], B = rings[min(rings.length-1, k+(plain ? 2 : 1))], tilt = (A[1]-B[1])/(B[0]-A[0]);
+    for (let q = 0; q < sides; q++) {
+      const a = q/sides*2*PI, b = (q+1)/sides*2*PI, m = (a+b)/2, rise = x => x > .2 ? (x-.2)*.22 : 0, nl = 1/sqrt(1+tilt*tilt);
+      face([put(A[0],cos(a)*A[1],sin(a)*A[1]*.9+rise(A[0])),put(A[0],cos(b)*A[1],sin(b)*A[1]*.9+rise(A[0])),put(B[0],cos(b)*B[1],sin(b)*B[1]*.9+rise(B[0])),put(B[0],cos(a)*B[1],sin(a)*B[1]*.9+rise(B[0]))], [tilt*nl,cos(m)*nl,sin(m)*nl], A[0] > .42 ? beak : dark);
+    }
+  }
+  face([put(-.34,.05,.02),put(-.66,.12,0),put(-.62,0,.01),put(-.66,-.12,0),put(-.34,-.05,.02)], [0,0,1], [38,24,50], true);
+  const [swing, bout] = beat, t1 = .12+sin(swing)*.62*bout, t2 = t1-.1+sin(swing-.9)*.45*bout;
+  for (const side of [1,-1]) {
+    const at = (x,w) => { const inner = min(w,.27), outer = max(0,w-.27); return put(x, side*(.08+inner*cos(t1)+outer*cos(t2)), .05+inner*sin(t1)+outer*sin(t2)); };
+    face([at(.17,0),at(.21,.27),at(.02,.27),at(-.08,.27),at(-.13,.14),at(-.14,0)], [0,-side*sin(t1),cos(t1)], [44,28,56], true);
+    face([at(.21,.27),at(.14,.45),at(-.02,.66),at(-.09,.62),at(-.07,.58),at(-.14,.52),at(-.11,.48),at(-.17,.41),at(-.13,.37),at(-.15,.3),at(-.08,.27)], [0,-side*sin(t2),cos(t2)], [36,22,48], true);
+  }
+  faces.sort((a,b) => b[0]-a[0]); g.lineWidth = .7; g.lineJoin = 'round';
+  for (const [,pts,col] of faces) {
+    g.fillStyle = g.strokeStyle = col; g.beginPath(); pts.forEach((q,k) => g[k ? 'lineTo' : 'moveTo'](W/2+q[0]*F/q[2], mid-q[1]*F/q[2])); g.closePath(); g.fill(); g.stroke();
+  }
+  if (!plain) {                     // a starling's pale spangles, on the back and nape
+    g.fillStyle = '#ffe6cf'; for (let k = 0; k < 110; k++) {
+      const x = -.24+hash(k,1,7)*.62, a = .35+hash(k,2,7)*(PI-.7), n = rings.findIndex(q => q[0] > x), A = rings[n-1], B = rings[n], rad = (A[1]+(B[1]-A[1])*(x-A[0])/(B[0]-A[0]))*1.01, q = put(x, cos(a)*rad, sin(a)*rad*.9+(x > .2 ? (x-.2)*.22 : 0)); if (q[2] < .12) continue;
+      const w = [0,1,2].map(m => cos(a)*ax[1][m]+sin(a)*ax[2][m]); if (dot3(w,q) > -.04) continue;
+      g.globalAlpha = .5; g.beginPath(); g.arc(W/2+q[0]*F/q[2], mid-q[1]*F/q[2], .0032*F/q[2], 0, 7); g.fill();
+    } g.globalAlpha = 1;
+  }
+}
+
 // ---- the birds
 const near = [30,17,42], dim = [122,88,132];
 const ink = Array.from({length:12}, (_,i) => `rgb(${near.map((c,k) => Math.round(c+(dim[k]-c)*i/11)).join()})`);
 function draw(lead) {
-  const T = performance.now()/1000; F = min(W*1.6, H*1.75); mid = (H-lift)*.52;
-  land(still ? 0 : T);
-  g.clearRect(0,0,W,H); const pick = flock.pick < flock.n ? flock.pick : -1; g.globalAlpha = pick < 0 ? .82 : .6;
-  const cy = cos(cam.yaw), sy = sin(cam.yaw), cp = cos(cam.pitch), sp = sin(cam.pitch), {x,y,z,u,v,w,n} = flock, [a,b,c] = lean, D = cam.D;
+  const T = clock; aim(lead); scene(still ? 0 : T);
+  const pick = flock.pick < flock.n ? flock.pick : -1, aboard = soft(ride.k); g.clearRect(0,0,W,H); g.globalAlpha = pick < 0 ? .82 : .6+aboard*.35;
+  const {R,U:Q,N:A,E} = view, {x,y,z,u,v,w,n} = flock, [a,b,c] = lean, D = cam.D, close = [], from = D*.62*(1-aboard)-12*aboard, deep = D*(1-aboard)+70*aboard, cut = aboard ? .25 : 5;
   let shadeNow = -1, mark = null;
+  const flap = i => [T*26+i*1.7, clamp(.7+sin(T*1.3+i*2.1), .12, 1)];                // beat, then glide
   for (let i = 0; i < n; i++) {
-    const X = x[i]+u[i]*lead-cam.x, Y = y[i]+v[i]*lead-cam.y, Z = z[i]+w[i]*lead-cam.z;
-    const rx = X*cy-Z*sy, q = X*sy+Z*cy, ry = Y*cp-q*sp, rz = Y*sp+q*cp+D;
-    at[i*2] = -1e4; if (rz < 5) continue;
-    const s = F/rz, px = W/2+rx*s, py = mid-ry*s; at[i*2] = px; at[i*2+1] = py;
+    const X = x[i]+u[i]*lead-E[0], Y = y[i]+v[i]*lead-E[1], Z = z[i]+w[i]*lead-E[2];
+    const rx = X*R[0]+Y*R[1]+Z*R[2], ry = X*Q[0]+Y*Q[1]+Z*Q[2], rz = X*A[0]+Y*A[1]+Z*A[2];
+    at[i*2] = -1e4;
+    if (aboard && rz < ride.reach && rz > -1 && (i !== pick || ride.in < .6)) { if (abs(rx) < rz*3+1.5) close.push([rz, i, [X+E[0],Y+E[1],Z+E[2]]]); if (rz > .3 && i !== pick) { at[i*2] = W/2+rx*F/rz; at[i*2+1] = mid-ry*F/rz; } continue; }
+    if (rz < cut) continue;
+    const s = F/rz, px = W/2+rx*s, py = mid-ry*s; at[i*2] = i === pick && aboard ? -1e4 : px; at[i*2+1] = py;
     if (px < -20 || py < -20 || px > W+20 || py > H+20) continue;
     // Birds bank into a turn, so a turning flock shows its wings edge-on, then flat: that is the dark ripple.
     const l = 1/sqrt(u[i]*u[i]+v[i]*v[i]+w[i]*w[i]), U = u[i]*l, V = v[i]*l, N = w[i]*l, ux = a[i], uy = b[i]+26, uz = c[i];
     let ox = V*uz-N*uy, oy = N*ux-U*uz, oz = U*uy-V*ux; const m = 1/(sqrt(ox*ox+oy*oy+oz*oz)+.001); ox *= m; oy *= m; oz *= m;
     const hx = oy*N-oz*V, hy = oz*U-ox*N, hz = ox*V-oy*U;                 // the bird's own "up", for the wingbeat
-    const pr = (p,q,r) => (p*cy-r*sy)*s, pv = (p,q,r) => -(q*cp-(p*sy+r*cy)*sp)*s;
-    const bout = clamp(.7+sin(T*1.3+i*2.1), .12, 1), beat = sin(T*26+i*1.7)*.3*bout;   // flap, then glide
+    const pr = (p,q,r) => (p*R[0]+q*R[1]+r*R[2])*s, pv = (p,q,r) => -(p*Q[0]+q*Q[1]+r*Q[2])*s;
+    const wing = flap(i), beat = sin(wing[0])*.3*wing[1];
     const bx = pr(U,V,N)*.46, by = pv(U,V,N)*.46, ex = pr(ox,oy,oz)*.64, ey = pv(ox,oy,oz)*.64, kx = pr(hx,hy,hz)*beat, ky = pv(hx,hy,hz)*beat;
-    const t = clamp((rz-D*.62)/(D*1.0)*11|0, 0, 11); if (t !== shadeNow) g.fillStyle = ink[shadeNow = t];
+    const t = clamp((rz-from)/deep*11|0, 0, 11); if (t !== shadeNow) g.fillStyle = ink[shadeNow = t];
     g.beginPath(); g.moveTo(px+bx,py+by);
     g.lineTo(px+bx*.35+ex*.3,py+by*.35+ey*.3); g.lineTo(px+ex-bx*.45+kx,py+ey-by*.45+ky); g.lineTo(px-bx*.25+ex*.14,py-by*.25+ey*.14);
     g.lineTo(px-bx,py-by);
     g.lineTo(px-bx*.25-ex*.14,py-by*.25-ey*.14); g.lineTo(px-ex-bx*.45+kx,py-ey-by*.45+ky); g.lineTo(px+bx*.35-ex*.3,py+by*.35-ey*.3); if (i !== pick) g.fill();
     else mark = [px,py,s,bx,by,ex,ey,kx,ky];
   }
+  if (aboard) ride.reach = clamp(ride.reach*(close.length > 130 ? .96 : close.length < 95 ? 1.02 : 1), 3, 13);   // in a thick crowd, only the nearest get full bodies
+  g.globalAlpha = 1; close.sort((p,q) => q[0]-p[0]);
+  for (const [rz,i,pos] of close) solid(i, pos, flap(i), i === pick ? 20 : rz < 4 ? 8 : 5, i !== pick && rz > 4);
   if (pick < 0) return;
+  if (aboard > .3) {                                  // aboard: a small light over each of the seven it is watching
+    g.fillStyle = '#ff8a6e'; g.globalAlpha = (aboard-.3)/.7;
+    for (let k = pick*K; k < pick*K+K; k++) { const j = flock.nb[k]; if (j < 0 || j >= n) continue; const q = seen3(x[j]+u[j]*lead,y[j]+v[j]*lead+.42,z[j]+w[j]*lead); if (q[2] < .3) continue; g.beginPath(); g.arc(W/2+q[0]*F/q[2], mid-q[1]*F/q[2], clamp(.035*F/q[2],2,6), 0, 7); g.fill(); }
+    return;
+  }
   g.lineCap = 'round';
   let was = null;                                     // where it has been
   trail.forEach((q,k) => {
-    const X = q[0]-cam.x, Y = q[1]-cam.y, Z = q[2]-cam.z, d = X*sy+Z*cy, rz = Y*sp+d*cp+D; if (rz < 5) { was = null; return; }
-    const now = [W/2+(X*cy-Z*sy)*F/rz, mid-(Y*cp-d*sp)*F/rz], t = k/trail.length;
+    const [X,Y,rz] = seen3(...q); if (rz < 5) { was = null; return; }
+    const now = [W/2+X*F/rz, mid-Y*F/rz], t = k/trail.length;
     if (was) { g.globalAlpha = t*t*.9; g.lineWidth = .5+t*2; g.strokeStyle = '#fff3d2'; g.beginPath(); g.moveTo(...was); g.lineTo(...now); g.stroke(); }
     was = now;
   });
@@ -457,7 +594,7 @@ function gauge(k) {
   $('line').setAttribute('points', trace.map((q,i) => i*2+','+(30-q*28).toFixed(1)).join(' '));
 }
 
-let last = 0, owed = 0, tick = 0;
+let last = 0, owed = 0, tick = 0, clock = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = clamp((now-last)/1000, 0, .034); last = now;
@@ -470,6 +607,7 @@ function frame(now) {
   if (want !== flock.n) resize(flock, flock.n < want ? min(want, flock.n+30) : max(want, flock.n-30));
   for (const k of ['s','a','c']) P[k] += (goal[k]-P[k])*(1-Math.exp(-dt*5));
   if (running) {
+    clock += dt;
     for (owed += dt; owed >= 1/60; owed -= 1/60) { fright -= 1/60; advance(fright > 0 ? calm : P); if (++tick % 12 === 0) report(); }
     gauge(1-Math.exp(-dt*6)); feel(1-Math.exp(-dt*7));
   }
