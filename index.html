@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Murmuration simulator</title>
-<meta name="claude:search" content="An interactive starling murmuration simulator, also known as boids or a flocking simulation. Sliders set separation, alignment, cohesion and the number of birds, and a live readout shows how closely the flock agrees on direction. Dark birds wheel in 3D over a marsh at sunset; drag to look around, scroll or pinch to move closer, and click a bird to follow it, see what is steering it, and ride along on its neck or look through its eyes.">
+<meta name="claude:search" content="An interactive starling murmuration simulator, also known as boids or a flocking simulation. Sliders set separation, alignment, cohesion and the number of birds, and a live readout shows how closely the flock agrees on direction. Dark birds wheel in 3D over a marsh at sunset; drag to look around, scroll or pinch to move closer, and click a bird to follow it, see what is steering it, and ride along on its neck.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Thousands of starlings sweep, fold and split over a marsh at sunset. Move three simple rules, break the flock, or follow a single bird.">
 <link rel="artifact-thumbnail" href="preview.jpg">
@@ -76,7 +76,7 @@ main:has(#back:not([hidden])) #bird{bottom:76px}
 <header><div><h1>Murmuration</h1><p id="say" aria-live="polite"></p></div>
 <div id="read"><div id="order">0%</div><span>agree on direction</span><svg id="trace" viewBox="0 0 140 32" aria-hidden="true"><polyline id="line"/></svg></div></header>
 <section id="bird" aria-label="The bird you are following" hidden><h2>Bird <span id="who"></span></h2><button type="button" id="shut" aria-label="Stop following">×</button>
-<div id="seat"><button type="button" id="mount">Ride along</button><button type="button" id="eyes" hidden>First person</button></div>
+<div id="seat"><button type="button" id="mount">Ride along</button></div>
 <p id="mood"></p><div id="pulls"></div><dl id="facts"></dl></section>
 <button type="button" id="back" hidden>Show controls</button></main>
 <form id="f"><div id="sl"></div><div id="btn"></div></form>
@@ -230,7 +230,7 @@ const rules = [['sep','Separation',"Don't crowd your neighbours"],['ali','Alignm
 const row = (id,t,d,hi,lo,step,val) => `<div><label for="${id}">${t}<output id="${id}-o" for="${id}"></output></label><small>${d}</small><div class="w${hi===100?' m':''}"><input type="range" id="${id}" min="${lo}" max="${hi}" step="${step}" value="${val}"></div></div>`;
 $('sl').innerHTML = rules.map(r => row(...r,100,0,1,50)).join('') + row('num','Birds','How many are in the air',MAX,50,50,2500);
 const presets = [['Sweet spot',50,50,50],['No separation',0,50,50],['No alignment',50,0,50],['No cohesion',50,50,0],['Too much separation',100,50,50]];
-$('btn').innerHTML = presets.map((p,i) => `<button type="button" data-p="${i}" aria-pressed="false">${p[0]}</button>`).join('') + '<button type="button" id="scatter">Scatter the birds</button><button type="button" id="follow">Follow a bird</button><button type="button" id="ride">Ride a bird</button><button type="button" id="play"></button><button type="button" id="full">Just the sky</button>';
+$('btn').innerHTML = presets.map((p,i) => `<button type="button" data-p="${i}" aria-pressed="false">${p[0]}</button>`).join('') + '<button type="button" id="scatter">Scatter the birds</button><button type="button" id="follow">Follow a bird</button><button type="button" id="play"></button><button type="button" id="full">Just the sky</button>';
 
 const flock = makeFlock(), P = {s:1,a:1,c:1}, goal = {s:1,a:1,c:1}, ids = ['sep','ali','coh'], calm = {s:4,a:0,c:0};
 let running = !still, glide = null, fright = 0;
@@ -250,14 +250,12 @@ $('f').addEventListener('input', () => { glide = null; read(); });
 $('back').addEventListener('click', () => full(false));
 $('shut').addEventListener('click', () => follow(-1));
 $('mount').addEventListener('click', () => mount(!ride.on));
-$('eyes').addEventListener('click', () => { ride.inside = !ride.inside; $('eyes').textContent = ride.inside ? 'On its neck' : 'First person'; });
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (ride.on) mount(false); else if (flock.pick >= 0) follow(-1); else if ($('f').hidden) full(false); });
 $('btn').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.p) glide = {t:still ? 1 : 0, from:ids.map(i => +$(i).value), to:presets[b.dataset.p].slice(1)};
   else if (b.id === 'scatter') { startle(flock); fright = 1.8; if (!running) { running = true; label(); } }
   else if (b.id === 'full') full(true);
-  else if (b.id === 'ride') { if (flock.pick < 0) follow(Math.random()*flock.n | 0); mount(true); }
   else if (b.id === 'follow') follow(Math.random()*flock.n | 0);
   else { running = !running; label(); }
 });
@@ -340,18 +338,18 @@ function fly(dt) {
 const dot3 = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const unit = a => { const m = 1/(Math.hypot(...a)||1); return [a[0]*m,a[1]*m,a[2]*m]; }, mix = (a,b,t) => a.map((q,k) => q+(b[k]-q)*t);
 const soft = t => t*t*(3-2*t);
-const ride = {on:false, inside:false, k:0, in:0, ly:0, lp:0, f:[0,0,1], u:[0,1,0], e:[0,0,0], off:[0,0,0], hop:false, reach:13};
+const ride = {on:false, k:0, ly:0, lp:0, f:[0,0,1], u:[0,1,0], e:[0,0,0], off:[0,0,0], hop:false, reach:13};
 let view = {R:[1,0,0], U:[0,1,0], N:[0,0,1], E:[0,0,0]};
 function mount(on) {
   if (on && flock.pick < 0) return;
   if (on && !ride.on && ride.k === 0) { const i = flock.pick; ride.f = unit([flock.u[i],flock.v[i],flock.w[i]]); ride.u = [0,1,0]; ride.off = [0,0,0]; ride.ly = ride.lp = 0; }
-  ride.on = on; $('mount').textContent = on ? 'Hop off' : 'Ride along'; $('mount').setAttribute('aria-pressed', on); $('eyes').hidden = !on;
+  ride.on = on; $('mount').textContent = on ? 'Hop off' : 'Ride along'; $('mount').setAttribute('aria-pressed', on);
   document.querySelector('main').classList.toggle('riding', on);
 }
 function sit(dt) {                  // head and horizon follow the bird a beat late, and lean less than it does, to keep the ride comfortable
   const i = flock.pick;
   ride.k = clamp(ride.k+(ride.on ? dt/1.6 : -dt/1.2), 0, 1); if (still) ride.k = ride.on ? 1 : 0;
-  ride.in += ((ride.inside ? 1 : 0)-ride.in)*(1-Math.exp(-dt*4)); ride.off = ride.off.map(q => q*Math.exp(-dt*3));
+  ride.off = ride.off.map(q => q*Math.exp(-dt*3));
   if (i < 0 || i >= flock.n || !running) return;
   const up = still ? [0,1,0] : unit([lean[0][i]*.4, 26+lean[1][i]*.25, lean[2][i]*.4]);
   ride.f = unit(mix(ride.f, unit([flock.u[i],flock.v[i],flock.w[i]]), 1-Math.exp(-dt*4.5))); ride.u = unit(mix(ride.u, up, 1-Math.exp(-dt*3)));
@@ -361,13 +359,13 @@ function aim(lead) {                // works out where the eye is, which way it 
   let N = [sy*cp,sp,cy*cp], U = [-sy*sp,cp,-cy*sp], E = [cam.x-N[0]*cam.D, cam.y-N[1]*cam.D, cam.z-N[2]*cam.D];
   F = min(W*1.6, H*1.75); mid = (H-lift)*.52;
   if (ride.k > 0) {
-    const f = ride.f, side = unit(cross(ride.u, f)), u = cross(f, side), n = soft(ride.in), t = soft(ride.k);
+    const f = ride.f, side = unit(cross(ride.u, f)), u = cross(f, side), t = soft(ride.k);
     if (i >= 0 && i < flock.n) {
-      const back = -.66+n*1.3, high = .4-n*.37+n*(1-n)*1.2, e = ['x','y','z'].map((k,q) => flock[k][i]+flock['uvw'[q]][i]*lead+f[q]*back+u[q]*high);
+      const back = -.66, high = .4, e = ['x','y','z'].map((k,q) => flock[k][i]+flock['uvw'[q]][i]*lead+f[q]*back+u[q]*high);
       if (ride.hop) { ride.off = ride.e.map((q,k) => q-e[k]); ride.hop = false; }
       ride.e = e.map((q,k) => q+ride.off[k]);
     }
-    const h = f.map((q,k) => q*cos(ride.ly)+side[k]*sin(ride.ly)), lp = ride.lp-.13*(1-n), a = h.map((q,k) => q*cos(lp)+u[k]*sin(lp)), swing = t*(1-t)*1.2;
+    const h = f.map((q,k) => q*cos(ride.ly)+side[k]*sin(ride.ly)), lp = ride.lp-.13, a = h.map((q,k) => q*cos(lp)+u[k]*sin(lp)), swing = t*(1-t)*1.2;
     N = N.map((q,k) => q+(a[k]-q)*t+[cy,0,-sy][k]*swing); U = mix(U, u, t); E = mix(E, ride.e, t);
     F += (max(W*.46, (H-lift)*.5)-F)*t; mid += ((H-lift)*.5-mid)*t;
   }
@@ -522,7 +520,7 @@ function draw(lead) {
     const X = x[i]+u[i]*lead-E[0], Y = y[i]+v[i]*lead-E[1], Z = z[i]+w[i]*lead-E[2];
     const rx = X*R[0]+Y*R[1]+Z*R[2], ry = X*Q[0]+Y*Q[1]+Z*Q[2], rz = X*A[0]+Y*A[1]+Z*A[2];
     at[i*2] = -1e4;
-    if (aboard && rz < ride.reach && rz > -1 && (i !== pick || ride.in < .6)) { if (abs(rx) < rz*3+1.5) close.push([rz, i, [X+E[0],Y+E[1],Z+E[2]]]); if (rz > .3 && i !== pick) { at[i*2] = W/2+rx*F/rz; at[i*2+1] = mid-ry*F/rz; } continue; }
+    if (aboard && rz < ride.reach && rz > -1) { if (abs(rx) < rz*3+1.5) close.push([rz, i, [X+E[0],Y+E[1],Z+E[2]]]); if (rz > .3 && i !== pick) { at[i*2] = W/2+rx*F/rz; at[i*2+1] = mid-ry*F/rz; } continue; }
     if (rz < cut) continue;
     const s = F/rz, px = W/2+rx*s, py = mid-ry*s; at[i*2] = i === pick && aboard ? -1e4 : px; at[i*2+1] = py;
     if (px < -20 || py < -20 || px > W+20 || py > H+20) continue;
